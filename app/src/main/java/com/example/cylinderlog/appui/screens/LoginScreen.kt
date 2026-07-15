@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.cylinderlog.utils.AnalyticsHelper
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 
@@ -56,9 +57,14 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
                 }
 
                 Firebase.auth.signInWithEmailAndPassword(email.trim(), password.trim())
-                    .addOnSuccessListener { onLoginSuccess() }
-                    .addOnFailureListener { e -> 
-                        error = e.message ?: "Login failed" 
+                    .addOnSuccessListener {
+                        AnalyticsHelper.logLogin(success = true)
+                        onLoginSuccess()
+                    }
+                    .addOnFailureListener { e ->
+                        val message = e.message ?: "Login failed"
+                        AnalyticsHelper.logLogin(success = false, errorMessage = message)
+                        error = message
                     }
             },
             modifier = Modifier.padding(top = 16.dp)

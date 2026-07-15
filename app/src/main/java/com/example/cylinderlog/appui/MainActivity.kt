@@ -47,6 +47,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.cylinderlog.navigation.AppNavigation
 import com.example.cylinderlog.navigation.Screen
 import com.example.cylinderlog.ui.theme.CylinderLogTheme
+import com.example.cylinderlog.utils.AnalyticsHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.ktx.auth
@@ -64,6 +65,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        //throw RuntimeException("Intentional Crash to test Grafana")
+
     }
 }
 
@@ -144,6 +147,7 @@ fun DrawerContent(
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
+                    AnalyticsHelper.logLogout()
                     Firebase.auth.signOut()
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0)

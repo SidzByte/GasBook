@@ -1,9 +1,11 @@
 package com.example.cylinderlog.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -15,6 +17,7 @@ import com.example.cylinderlog.appui.screens.HomeScreen
 import com.example.cylinderlog.appui.screens.LoginScreen
 import com.example.cylinderlog.appui.screens.ReceiptViewModel
 import com.example.cylinderlog.data.ReceiptType
+import com.example.cylinderlog.utils.AnalyticsHelper
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 
@@ -28,6 +31,18 @@ fun AppNavigation(navController: NavHostController) {
     // Check if user is logged in. If not, start at Login.
     val currentUser = Firebase.auth.currentUser
     val startDestination = if (currentUser == null) Screen.Login.route else Screen.Dashboard.route
+
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            destination.route?.let { route ->
+                AnalyticsHelper.logScreenView(route.substringBefore("/"))
+            }
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
+    }
 
     // NavHost is the "controller" that swaps the screens.
     NavHost(navController = navController, startDestination = startDestination) {

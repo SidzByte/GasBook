@@ -7,6 +7,7 @@ import com.example.cylinderlog.data.Receipt
 import com.example.cylinderlog.data.ReceiptSource
 import com.example.cylinderlog.data.ReceiptStatus
 import com.example.cylinderlog.data.ReceiptType
+import com.example.cylinderlog.utils.AnalyticsHelper
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.ListenerRegistration
@@ -46,6 +47,7 @@ class ReceiptViewModel : ViewModel() {
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.w("Firestore", "Listen failed.", error)
+                    AnalyticsHelper.logFirestoreError("listen", error)
                     return@addSnapshotListener
                 }
 
@@ -76,6 +78,13 @@ class ReceiptViewModel : ViewModel() {
                 batch.delete(docRef)
             }
             batch.commit()
+                .addOnSuccessListener {
+                    AnalyticsHelper.logReceiptsAutoDeleted(oldReceipts.size)
+                }
+                .addOnFailureListener { e ->
+                    Log.e("Firestore", "Auto-delete failed", e)
+                    AnalyticsHelper.logFirestoreError("auto_delete", e)
+                }
         }
     }
 
@@ -144,8 +153,19 @@ class ReceiptViewModel : ViewModel() {
                     batch.set(docRef, receipt)
                 }
                 batch.commit()
-                    .addOnSuccessListener { Log.d("Firestore", "Batch added successfully") }
-                    .addOnFailureListener { e -> Log.e("Firestore", "Batch add failed", e) }
+                    .addOnSuccessListener {
+                        Log.d("Firestore", "Batch added successfully")
+                        AnalyticsHelper.logReceiptsAdded(
+                            count = newReceipts.size,
+                            type = type,
+                            status = status,
+                            source = source,
+                        )
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e("Firestore", "Batch add failed", e)
+                        AnalyticsHelper.logFirestoreError("batch_add", e)
+                    }
             }
         }
     }
@@ -165,7 +185,13 @@ class ReceiptViewModel : ViewModel() {
         viewModelScope.launch {
             db.collection(RECEIPTS_COLLECTION).document(receipt.documentId)
                 .update(updates)
-                .addOnFailureListener { e -> Log.e("Firestore", "Update failed", e) }
+                .addOnSuccessListener {
+                    AnalyticsHelper.logReceiptUpdated(receipt.type)
+                }
+                .addOnFailureListener { e ->
+                    Log.e("Firestore", "Update failed", e)
+                    AnalyticsHelper.logFirestoreError("update", e)
+                }
         }
     }
 
@@ -180,7 +206,16 @@ class ReceiptViewModel : ViewModel() {
         viewModelScope.launch {
             db.collection(RECEIPTS_COLLECTION).document(receipt.documentId)
                 .update(updates)
-                .addOnFailureListener { e -> Log.e("Firestore", "Toggle failed", e) }
+                .addOnSuccessListener {
+                    AnalyticsHelper.logReceiptCompleted(
+                        type = receipt.type,
+                        restored = !isNowCompleted,
+                    )
+                }
+                .addOnFailureListener { e ->
+                    Log.e("Firestore", "Toggle failed", e)
+                    AnalyticsHelper.logFirestoreError("toggle", e)
+                }
         }
     }
 }
